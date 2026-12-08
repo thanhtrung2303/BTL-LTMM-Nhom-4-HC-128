@@ -47,4 +47,4 @@ test-tv09-api: $(TV09_API_TARGET)
 clean:
 	rm -rf $(BUILD_DIR) $(RESULTS_DIR)
 
-.PHONY: all test test-kat test-tv09-api bench clean
+.PHONY: all test test-kat test-tv09-api test-oracle-kat test-tv09-differential bench clean
