@@ -24,7 +24,7 @@ $(TARGET):
 $(TEST_TARGET): $(TEST_DIR)/test_runner.c
 	$(CC) $(CFLAGS) $(TEST_DIR)/test_runner.c -o $(TEST_TARGET)
 
-test: $(TEST_TARGET)
+test: $(TEST_TARGET) test-tv09-api test-oracle-kat test-tv09-differential
 	@echo "Running tests..."
 	./$(TEST_TARGET) | tee $(RESULTS_DIR)/test_log.txt
 
