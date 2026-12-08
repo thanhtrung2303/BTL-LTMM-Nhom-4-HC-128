@@ -1,40 +1,112 @@
-# Oracle độc lập HC-128 cho TV09
+# HC-128 independent oracle
 
-## Nguồn được chọn
+## Purpose
 
-Ưu tiên dùng bản C reference do Hongjun Wu công bố trên trang nghiên cứu của tác giả:
+hc128_oracle.c is a small, byte-oriented C implementation used as an
+independent test oracle for TV09 differential testing. It has its own context,
+key expansion, warm-up, state update, and byte extraction code. It does not
+include or call any implementation file from src/ and does not use the
+production hc128_ctx type.
 
-- Trang dự án: https://www3.ntu.edu.sg/home/wuhj/research/hc/index.html
-- File reference: https://www3.ntu.edu.sg/home/wuhj/research/hc/hc128_ref.h
-- Chương trình tạo keystream đi kèm: https://www3.ntu.edu.sg/home/wuhj/research/hc/hc128_TestKeystream.c
-- Tác giả: Hongjun Wu.
-- Trang nguồn ghi lần cập nhật: 15/12/2009.
-- Bài mô tả: *The Stream Cipher HC-128*, LNCS 4986 (2008), tr. 39–47.
+The implementation was written independently from the published HC-128
+specification. It is intentionally straightforward rather than optimized. The
+byte interface emits the least-significant byte of each 32-bit keystream word
+first, matching the HC-128 byte-stream convention used by the published
+Appendix A vectors.
 
-Trang của tác giả công bố đây là reference implementation bằng C và cho biết HC-128 được cung cấp tự do, không thuộc patent. Tuy nhiên, trước khi sao chép hoặc phân phối lại file mã nguồn, cần kiểm tra điều khoản license cụ thể của chính file; không tự suy diễn tuyên bố “freely available” thành một license mã nguồn cụ thể.
+## Authoritative algorithm references
 
-## Quy trình cố định oracle
+1. Hongjun Wu, The Stream Cipher HC-128, New Stream Cipher Designs — The
+   eSTREAM Finalists, LNCS 4986, pp. 39–47, Springer-Verlag, 2008.
+   Official author-hosted PDF:
+   https://www3.ntu.edu.sg/home/wuhj/research/hc/hc128.pdf
+2. Hongjun Wu's HC-128/HC-256 research page:
+   https://www3.ntu.edu.sg/home/wuhj/research/hc/index.html
+3. The author's C reference implementation is linked from that page:
+   https://www3.ntu.edu.sg/home/wuhj/research/hc/hc128_ref.h
+4. The author's keystream-generation example:
+   https://www3.ntu.edu.sg/home/wuhj/research/hc/hc128_TestKeystream.c
 
-Trước khi dùng làm differential oracle:
+The author's page states that HC-128 is not covered by a patent and is freely
+available. However, the linked C source does not state an explicit source-code
+license in its header. To avoid assuming that algorithm availability grants
+permission to redistribute the author's source code, this repository does not
+vendor or copy that file. The oracle in this directory is a separate
+implementation based on the published specification; the links above are
+retained for attribution and review.
 
-1. Tải đúng file từ URL nêu trên; không lấy một bản `latest` không rõ nguồn.
-2. Lưu bản gốc riêng, không chỉnh sửa thuật toán reference.
-3. Ghi SHA-256 của file tải được, ngày tải, URL, compiler và cờ build vào manifest.
-4. Kiểm tra reference với các KAT công bố trong tài liệu HC-128 trước khi dùng để sinh expected cho các ca ngẫu nhiên.
-5. Adapter của nhóm phải tách biệt với mã reference; mọi thay đổi portability phải được ghi lại và review.
+## Reproducible local KAT check
 
-## Lưu ý portability
+From the repository root, run:
 
-Reference gốc truy cập key/IV thông qua con trỏ `uint32*`, vì vậy cách diễn giải byte phụ thuộc alignment và endian của máy. Adapter phải cung cấp vùng key/IV căn chỉnh phù hợp, xác nhận little-endian trên môi trường chạy, và không sửa trực tiếp phép toán của reference để “làm cho khớp” với implementation đang kiểm thử.
+    mkdir -p build
+    gcc -std=c11 -Wall -Wextra -Wpedantic -Werror -O2 \
+        -Itools/reference \
+        tools/reference/hc128_oracle.c \
+        tools/reference/test_oracle_kat.c \
+        -o build/test_oracle_kat
+    ./build/test_oracle_kat
 
-Không được dùng reference làm oracle nếu KAT độc lập chưa khớp. Không được dùng output của implementation nhóm để tạo expected. Không được ghi PASS nếu thiếu reference, thiếu manifest hoặc adapter chưa được xác minh.
+Run the same check with AddressSanitizer and UndefinedBehaviorSanitizer on a
+supported Linux compiler:
 
-## Trạng thái tích hợp
+    gcc -std=c11 -Wall -Wextra -Wpedantic -Werror -O1 -g \
+        -fsanitize=address,undefined -fno-omit-frame-pointer \
+        -Itools/reference \
+        tools/reference/hc128_oracle.c \
+        tools/reference/test_oracle_kat.c \
+        -o build/test_oracle_kat_sanitize
+    ASAN_OPTIONS=detect_leaks=1 ./build/test_oracle_kat_sanitize
 
-- Nguồn đã xác định: **có**.
-- File reference đã được tải và checksum: **chưa thực hiện trong commit này**.
-- License file đã được xác minh: **chưa**.
-- Adapter C đã được viết và kiểm tra KAT: **chưa**.
-- Differential suite TV09: **chưa chạy**.
+The KAT test uses the three 64-byte Appendix A fixtures already recorded in
+tests/vectors/. The fixture manifest currently marks their transcription as
+SOURCE_TRANSCRIBED and the reviewer field as NOT_REVIEWED. Therefore, this
+check establishes that the independent oracle agrees with the repository's
+three recorded Appendix A values; it does not replace an independent review of
+the fixture transcription.
 
-Các mục chưa hoàn tất phải được giữ ở trạng thái BLOCKED/NOT RUN, không đổi thành PASS.
+## Scope and limitations
+
+- This is test-only code; do not link it into the application.
+- It is not optimized and is not intended for production cryptographic use.
+- Its API is deliberately separate from the production API.
+- Differential tests should compare output bytes from this oracle against the
+  production implementation for identical key/IV inputs and lengths.
+- The KAT check validates the oracle against the repository fixtures. A second
+  independent review of the source PDF transcription is still desirable.
+
+## TV09 differential test
+
+The deterministic differential test compares the production API in `src/`
+against the independent oracle above. It uses the frozen TV09 parameters:
+
+- `CASE_COUNT = 100`
+- `MAX_LEN = 16384` bytes
+- PRNG seed `0x1282026u`
+
+The first cases deliberately cover stream lengths around byte/word and table
+boundaries (including 0, 1--5, 31--33, 63--65, 511--513, 1023--1025, and
+4095--4097 bytes); the remaining cases use deterministic pseudo-random
+lengths. Each case uses a deterministic pseudo-random 128-bit key and IV.
+
+For every case, the test compares one-shot output from production and oracle.
+It then reinitializes both contexts and repeats the same stream through
+varying request chunk sizes, checking that chunked output equals the one-shot
+output and that both implementations remain byte-for-byte identical. This
+exercises state continuity across public API calls as well as the core stream.
+
+Run from the repository root:
+
+    make test-tv09-differential
+
+The executable is built with the repository's strict warning flags and writes
+its run log to `results/tv09_differential_log.txt`. To run with sanitizers,
+override the compiler flags:
+
+    make clean
+    make test-tv09-differential \
+        CFLAGS="-std=c11 -Wall -Wextra -Wpedantic -Werror -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer"
+
+This differential test is a regression check, not a formal proof of
+cryptographic correctness. The oracle's KAT fixture provenance and review
+status described above still apply.
