@@ -97,15 +97,27 @@ exercises state continuity across public API calls as well as the core stream.
 
 Run from the repository root:
 
-    make test-tv09-differential
+    make test
 
-The executable is built with the repository's strict warning flags and writes
-its run log to `results/tv09_differential_log.txt`. To run with sanitizers,
-override the compiler flags:
+The aggregate target runs the existing test runner, TV09 API argument tests,
+the three oracle KAT fixtures, and all 100 differential cases. The
+differential executable is built with strict warning flags and writes its log
+to `results/tv09_differential_log.txt`.
 
-    make clean
-    make test-tv09-differential \
-        TV09_CFLAGS="-std=c11 -Wall -Wextra -Wpedantic -Werror -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer"
+Run the TV09 suite with AddressSanitizer and UndefinedBehaviorSanitizer on
+Linux:
+
+    make test-tv09-sanitize
+
+This builds separate sanitizer binaries for the API tests, oracle KAT, and
+differential suite. The default sanitizer flags use `-O1 -g
+-fsanitize=address,undefined -fno-omit-frame-pointer`; logs are written under
+`results/`. They can be overridden with `TV09_SANITIZER_CFLAGS` if the local
+GCC environment requires different options.
+
+A GitHub Actions workflow runs both `make test` and
+`make test-tv09-sanitize` on pushes to the TV09 branch and pull requests
+targeting `main`.
 
 This differential test is a regression check, not a formal proof of
 cryptographic correctness. The oracle's KAT fixture provenance and review
