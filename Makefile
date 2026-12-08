@@ -36,6 +36,14 @@ bench:
 	@echo "Running benchmark..."
 	@echo "Benchmark placeholder" > $(RESULTS_DIR)/bench_log.txt
 
+TV09_API_TARGET = $(BUILD_DIR)/test_tv09_api
+
+$(TV09_API_TARGET): $(TEST_DIR)/test_tv09_api.c src/hc128_stream.c src/hc128_core.c include/hc128.h src/hc128_internal.h | $(BUILD_DIR)
+	$(CC) $(CFLAGS) $(TEST_DIR)/test_tv09_api.c src/hc128_stream.c src/hc128_core.c -o $(TV09_API_TARGET)
+
+test-tv09-api: $(TV09_API_TARGET)
+	./$(TV09_API_TARGET)
+
 clean:
 	rm -rf $(BUILD_DIR) $(RESULTS_DIR)
 
