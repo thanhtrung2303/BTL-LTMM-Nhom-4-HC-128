@@ -1,0 +1,26 @@
+name: TV09 differential and sanitizers
+
+on:
+  push:
+    branches:
+      - test/TV09-differential-sanitizer
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  tv09:
+    name: HC-128 TV09 tests (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Build and run normal test suite
+        run: make test
+
+      - name: Run AddressSanitizer and UndefinedBehaviorSanitizer
+        run: make test-tv09-sanitize
