@@ -105,7 +105,7 @@ override the compiler flags:
 
     make clean
     make test-tv09-differential \
-        CFLAGS="-std=c11 -Wall -Wextra -Wpedantic -Werror -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer"
+        TV09_CFLAGS="-std=c11 -Wall -Wextra -Wpedantic -Werror -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer"
 
 This differential test is a regression check, not a formal proof of
 cryptographic correctness. The oracle's KAT fixture provenance and review
